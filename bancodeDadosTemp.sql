@@ -46,7 +46,7 @@ CREATE TABLE `area_de_risco` (
   KEY `fk_area_risco_verificador` (`fk_verificado_por_id_usuario`),
   CONSTRAINT `fk_area_risco_usuario` FOREIGN KEY (`fk_usuario_id_usuario`) REFERENCES `usuario` (`id_usuario`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `fk_area_risco_verificador` FOREIGN KEY (`fk_verificado_por_id_usuario`) REFERENCES `usuario` (`id_usuario`) ON DELETE SET NULL ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Mapeamento colaborativo de áreas urbanas de risco';
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Mapeamento colaborativo de áreas urbanas de risco';
 
 DROP TABLE IF EXISTS `bloqueio_circulo`;
 CREATE TABLE `bloqueio_circulo` (
@@ -73,7 +73,7 @@ CREATE TABLE `circulo` (
   `deleted_at` timestamp NULL DEFAULT NULL,
   PRIMARY KEY (`id_circulo`),
   UNIQUE KEY `codigo_convite` (`codigo_convite`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Círculos privados de acompanhamento de segurança';
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Círculos privados de acompanhamento de segurança';
 
 DROP TABLE IF EXISTS `contato_de_emergencia`;
 CREATE TABLE `contato_de_emergencia` (
@@ -85,7 +85,7 @@ CREATE TABLE `contato_de_emergencia` (
   PRIMARY KEY (`id_contato`),
   KEY `fk_contato_usuario` (`fk_usuario_id_usuario`),
   CONSTRAINT `fk_contato_usuario` FOREIGN KEY (`fk_usuario_id_usuario`) REFERENCES `usuario` (`id_usuario`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Contatos de emergência acionados em eventos SOS';
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Contatos de emergência acionados em eventos SOS';
 
 DROP TABLE IF EXISTS `dispositivo_embarcado`;
 CREATE TABLE `dispositivo_embarcado` (
@@ -160,7 +160,27 @@ CREATE TABLE `historico_localizacao` (
   KEY `fk_historico_dispositivo` (`fk_dispositivo_id_dispositivo`),
   CONSTRAINT `fk_historico_dispositivo` FOREIGN KEY (`fk_dispositivo_id_dispositivo`) REFERENCES `dispositivo_embarcado` (`id_dispositivo`) ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `fk_historico_usuario` FOREIGN KEY (`fk_usuario_id_usuario`) REFERENCES `usuario` (`id_usuario`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Histórico de telemetria e posições do usuário e hardware';
+) ENGINE=InnoDB AUTO_INCREMENT=30 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Histórico de telemetria e posições do usuário e hardware';
+
+DROP TABLE IF EXISTS `importacao_criminal`;
+CREATE TABLE `importacao_criminal` (
+  `id_importacao` bigint(20) NOT NULL AUTO_INCREMENT,
+  `nome_arquivo` varchar(255) NOT NULL,
+  `hash_arquivo` char(64) NOT NULL,
+  `ano_referencia` smallint(6) NOT NULL,
+  `mes_referencia` tinyint(4) NOT NULL,
+  `fonte` varchar(255) NOT NULL,
+  `status` enum('EM_ANDAMENTO','CONCLUIDA','FALHOU') NOT NULL DEFAULT 'EM_ANDAMENTO',
+  `total_registros` int(10) unsigned NOT NULL,
+  `registros_processados` int(10) unsigned NOT NULL DEFAULT 0,
+  `criado_em` datetime NOT NULL DEFAULT current_timestamp(),
+  `concluido_em` datetime DEFAULT NULL,
+  PRIMARY KEY (`id_importacao`),
+  UNIQUE KEY `uq_importacao_criminal_hash` (`hash_arquivo`),
+  UNIQUE KEY `uq_importacao_criminal_periodo_fonte` (`ano_referencia`,`mes_referencia`,`fonte`),
+  CONSTRAINT `chk_importacao_mes` CHECK (`mes_referencia` between 1 and 12),
+  CONSTRAINT `chk_importacao_ano` CHECK (`ano_referencia` between 1900 and 2100)
+) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 DROP TABLE IF EXISTS `membro_do_circulo`;
 CREATE TABLE `membro_do_circulo` (
@@ -175,7 +195,7 @@ CREATE TABLE `membro_do_circulo` (
   KEY `fk_membro_circulo` (`fk_circulo_id_circulo`),
   CONSTRAINT `fk_membro_circulo` FOREIGN KEY (`fk_circulo_id_circulo`) REFERENCES `circulo` (`id_circulo`) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_membro_usuario` FOREIGN KEY (`fk_usuario_id_usuario`) REFERENCES `usuario` (`id_usuario`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Associação N:M entre Usuários e Círculos';
+) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Associação N:M entre Usuários e Círculos';
 
 DROP TABLE IF EXISTS `mensagem`;
 CREATE TABLE `mensagem` (
@@ -222,6 +242,55 @@ CREATE TABLE `ocorrencia` (
   CONSTRAINT `fk_ocorrencia_usuario` FOREIGN KEY (`fk_usuario_id_usuario`) REFERENCES `usuario` (`id_usuario`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Registro colaborativo de ocorrências policiais e assaltos';
 
+DROP TABLE IF EXISTS `ocorrencia_criminal`;
+CREATE TABLE `ocorrencia_criminal` (
+  `id_ocorrencia` bigint(20) NOT NULL AUTO_INCREMENT,
+  `id_importacao` bigint(20) NOT NULL,
+  `numero_linha` int(10) unsigned NOT NULL,
+  `tipo_crime` varchar(255) NOT NULL,
+  `descricao` text DEFAULT NULL,
+  `bairro_original` varchar(255) DEFAULT NULL,
+  `latitude` decimal(10,8) NOT NULL,
+  `longitude` decimal(11,8) NOT NULL,
+  PRIMARY KEY (`id_ocorrencia`),
+  UNIQUE KEY `uq_ocorrencia_importacao_linha` (`id_importacao`,`numero_linha`),
+  KEY `idx_ocorrencia_coordenadas` (`latitude`,`longitude`),
+  CONSTRAINT `fk_ocorrencia_importacao` FOREIGN KEY (`id_importacao`) REFERENCES `importacao_criminal` (`id_importacao`),
+  CONSTRAINT `chk_ocorrencia_latitude` CHECK (`latitude` between -90 and 90),
+  CONSTRAINT `chk_ocorrencia_longitude` CHECK (`longitude` between -180 and 180)
+) ENGINE=InnoDB AUTO_INCREMENT=348431 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+DROP TABLE IF EXISTS `ocorrencia_territorio`;
+CREATE TABLE `ocorrencia_territorio` (
+  `id_ocorrencia` bigint(20) NOT NULL,
+  `id_territorio` bigint(20) DEFAULT NULL,
+  `status_associacao` enum('IDENTIFICADO','SEM_CORRESPONDENCIA','AMBIGUO') NOT NULL,
+  `metodo_associacao` varchar(40) NOT NULL DEFAULT 'PONTO_NO_POLIGONO',
+  `versao_algoritmo` varchar(20) NOT NULL DEFAULT '1.0.0',
+  `data_associacao` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id_ocorrencia`),
+  KEY `idx_ocorrencia_territorio_municipio` (`id_territorio`,`status_associacao`),
+  KEY `idx_ocorrencia_territorio_status` (`status_associacao`),
+  CONSTRAINT `fk_assoc_ocorrencia` FOREIGN KEY (`id_ocorrencia`) REFERENCES `ocorrencia_criminal` (`id_ocorrencia`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_assoc_territorio` FOREIGN KEY (`id_territorio`) REFERENCES `territorio_poligono` (`id_territorio`) ON UPDATE CASCADE,
+  CONSTRAINT `chk_assoc_status_territorio` CHECK (`status_associacao` = 'IDENTIFICADO' and `id_territorio` is not null or `status_associacao` in ('SEM_CORRESPONDENCIA','AMBIGUO') and `id_territorio` is null)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `territorio_poligono`;
+CREATE TABLE `territorio_poligono` (
+  `id_territorio` bigint(20) NOT NULL AUTO_INCREMENT,
+  `codigo_oficial` varchar(32) NOT NULL,
+  `nome` varchar(150) NOT NULL,
+  `tipo_territorio` enum('MUNICIPIO','DISTRITO','BAIRRO') NOT NULL,
+  `geometria` longtext NOT NULL,
+  `fonte` varchar(255) NOT NULL,
+  `data_criacao` timestamp NOT NULL DEFAULT current_timestamp(),
+  `data_atualizacao` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id_territorio`),
+  UNIQUE KEY `uq_territorio_tipo_codigo` (`tipo_territorio`,`codigo_oficial`),
+  KEY `idx_territorio_nome_id` (`nome`,`id_territorio`)
+) ENGINE=InnoDB AUTO_INCREMENT=646 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 DROP TABLE IF EXISTS `usuario`;
 CREATE TABLE `usuario` (
   `id_usuario` bigint(20) NOT NULL AUTO_INCREMENT COMMENT 'Chave primária interna do usuário',
@@ -237,6 +306,6 @@ CREATE TABLE `usuario` (
   UNIQUE KEY `email` (`email`),
   UNIQUE KEY `firebase_uid` (`firebase_uid`),
   UNIQUE KEY `telefone` (`telefone`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Tabela principal de usuários do aplicativo';
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Tabela principal de usuários do aplicativo';
 
 SET FOREIGN_KEY_CHECKS = 1;

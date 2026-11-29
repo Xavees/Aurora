@@ -14,6 +14,8 @@ import { RequestLoggerMiddleware } from './common/middlewares/request-logger.mid
 import { CirculosModule } from './modules/circulos/circulos.module.js';
 import { HistoricoLocalizacaoModule } from './modules/historico-localizacao/historico-localizacao.module.js';
 import { AreasRiscoModule } from './modules/areas-risco/areas-risco.module.js';
+import { TerritoriosModule } from './modules/territorios/territorios.module.js';
+import { IndicadoresCriminaisModule } from './modules/indicadores-criminais/indicadores-criminais.module.js';
 
 @Module({
   imports: [
@@ -36,6 +38,8 @@ import { AreasRiscoModule } from './modules/areas-risco/areas-risco.module.js';
     CirculosModule,
     HistoricoLocalizacaoModule,
     AreasRiscoModule,
+    TerritoriosModule,
+    IndicadoresCriminaisModule,
   ],
 
   controllers: [AppController],

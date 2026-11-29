@@ -1,0 +1,4 @@
+
+export const TERRITORIO_REPOSITORY = Symbol(
+  'TERRITORIO_REPOSITORY',
+);
