@@ -1,3 +1,6 @@
+import { CONCENTRACAO_REPOSITORY } from './domain/repositories/concentracao.repository.js';
+import { ConsultarConcentracaoUseCase } from './application/use-cases/consultar-concentracao.use-case.js';
+import { TypeOrmConcentracaoRepository } from './infrastructure/persistence/typeorm/repositories/typeorm-concentracao.repository.js';
 
 import { Module } from '@nestjs/common';
 
@@ -42,6 +45,7 @@ import { IndicadoresCriminaisController } from './presentation/indicadores-crimi
 
 
   providers: [
+    ConsultarConcentracaoUseCase, { provide: CONCENTRACAO_REPOSITORY, useClass: TypeOrmConcentracaoRepository },
     ImportarCrimesUseCase,
     AssociarOcorrenciasATerritoriosUseCase,
     ConsultarIndicadoresMunicipioUseCase,

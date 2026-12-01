@@ -804,29 +804,30 @@ describe('Áreas de risco (e2e, MariaDB real)', () => {
 
   });
 
-  it.each([base, base + '/820001'])('401 sem JWT: %s', async (path) => {
-
-    await request(app.getHttpServer()).get(path).expect(401);
-
-  });
-
-  it.each([base, base + '/820001'])(
-
-    '401 com JWT inválido: %s',
-
+describe('Consultas públicas de áreas de risco', () => {
+  it.each([base, `${base}/820001`])(
+    '200 permite consulta sem JWT: %s',
     async (path) => {
+      await semear();
 
       await request(app.getHttpServer())
-
         .get(path)
-
-        .set('Authorization', 'Bearer invalido')
-
-        .expect(401);
-
+        .expect(200);
     },
-
   );
+
+  it.each([base, `${base}/820001`])(
+    '200 permite consulta pública mesmo com JWT inválido: %s',
+    async (path) => {
+      await semear();
+
+      await request(app.getHttpServer())
+        .get(path)
+        .set('Authorization', 'Bearer invalido')
+        .expect(200);
+    },
+  );
+});
 
   describe('PATCH /areas-risco/:id', () => {
 

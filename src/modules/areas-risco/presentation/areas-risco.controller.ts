@@ -56,12 +56,7 @@ import { AreaRiscoResponseDto } from './dto/area-risco-response.dto.js';
 import { ExcluirAreaRiscoUseCase } from '../application/use-cases/excluir-area-risco.use-case.js';
 
 @ApiTags('Áreas de Risco')
-@ApiBearerAuth()
-@ApiUnauthorizedResponse({
-  description: 'Token JWT ausente ou inválido.',
-})
 @Controller('areas-risco')
-@UseGuards(JwtAuthGuard)
 
 export class AreasRiscoController {
   constructor(
@@ -77,22 +72,11 @@ export class AreasRiscoController {
 /**
  * Cadastra uma área de risco colaborativa.
  *
- * O JwtAuthGuard, aplicado no controller,
+ * O JwtAuthGuard, aplicado nesta operação,
  * garante que a requisição seja autenticada.
  *
  * O autor é obtido do JWT e nunca do body.
  */
-
-
-
-
-
-
-
-
-
-
-
 @ApiOperation({
   summary: 'Cadastrar uma área de risco colaborativa',
   description:
@@ -108,6 +92,9 @@ export class AreasRiscoController {
   description: 'Dados inválidos ou propriedades não permitidas.',
 })
 
+@UseGuards(JwtAuthGuard)
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({ description: "Token ausente ou inválido." })
 @Post()
 async criar(
   @UsuarioAtual() usuario: UsuarioAutenticado,
@@ -176,6 +163,9 @@ async criar(
 @ApiNotFoundResponse({
   description: 'Área inexistente ou excluída logicamente.',
 })
+@UseGuards(JwtAuthGuard)
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({ description: "Token ausente ou inválido." })
 @Patch(':id')
 async atualizar(
   @Param() parametros: AreaRiscoParamsDto,
@@ -239,11 +229,6 @@ if (Object.keys(atualizacoes).length === 0) {
   return AreaRiscoResponseDto.fromDomain(area);
 }
 
-
-
-
-
-
 /**
  * Realiza a exclusão lógica de uma área colaborativa.
  *
@@ -279,6 +264,9 @@ if (Object.keys(atualizacoes).length === 0) {
 @ApiNotFoundResponse({
   description: 'Área inexistente ou já excluída logicamente.',
 })
+@UseGuards(JwtAuthGuard)
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({ description: "Token ausente ou inválido." })
 @Delete(':id')
 @HttpCode(HttpStatus.NO_CONTENT)
 async excluir(
@@ -301,58 +289,12 @@ async excluir(
   // HTTP 204 não deve retornar corpo de resposta.
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
   /**
    * Lista as áreas de risco disponíveis.
    *
    * O DTO valida filtros e paginação antes
    * de executar o caso de uso.
    */
-
-
-
-
-
-
-
 @ApiOperation({
   summary: 'Listar áreas de risco verificadas',
   description:

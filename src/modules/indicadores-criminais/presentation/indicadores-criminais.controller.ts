@@ -1,3 +1,5 @@
+import { ConsultarConcentracaoDto } from './dto/consultar-concentracao.dto.js';
+import { ConsultarConcentracaoUseCase } from '../application/use-cases/consultar-concentracao.use-case.js';
 
 import {
   Controller,
@@ -48,14 +50,13 @@ import {
 } from './dto/responses/ocorrencia-mapa-response.dto.js';
 
 @ApiTags('Indicadores Criminais')
-@ApiBearerAuth()
-@ApiUnauthorizedResponse({
-  description: 'Token ausente ou inválido.',
-})
+
+
 @Controller('indicadores-criminais')
-@UseGuards(JwtAuthGuard)
+
 export class IndicadoresCriminaisController {
   constructor(
+    private readonly concentracao: ConsultarConcentracaoUseCase,
     private readonly consultarMunicipio:
       ConsultarIndicadoresMunicipioUseCase,
 
@@ -70,7 +71,10 @@ export class IndicadoresCriminaisController {
   ) {}
 
   // Consulta os indicadores pelo código IBGE.
-  @Get('municipios/:codigoOficial')
+  @UseGuards(JwtAuthGuard)
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({ description: "Token ausente ou inválido." })
+@Get('municipios/:codigoOficial')
   @ApiOperation({
     summary: 'Consultar indicadores criminais por município',
     description:
@@ -101,7 +105,10 @@ export class IndicadoresCriminaisController {
   }
 
   // Identifica o município pelas coordenadas.
-  @Get('coordenadas')
+  @UseGuards(JwtAuthGuard)
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({ description: "Token ausente ou inválido." })
+@Get('coordenadas')
   @ApiOperation({
     summary: 'Consultar indicadores por coordenadas',
     description:
@@ -130,6 +137,12 @@ export class IndicadoresCriminaisController {
   }
 
   // Retorna os pontos da região visível do mapa.
+  @Get('concentracao')
+  @ApiOperation({ summary: 'Concentração histórica em grade: todos os registros da região, sem paginação' })
+  consultarConcentracao(@Query() filtros: ConsultarConcentracaoDto) {
+    return this.concentracao.executar({ latitudeMin: filtros.latitudeMin, latitudeMax: filtros.latitudeMax, longitudeMin: filtros.longitudeMin, longitudeMax: filtros.longitudeMax, anoReferencia: filtros.ano, mesReferencia: filtros.mes, tipoCrime: filtros.tipoCrime });
+  }
+
   @Get('ocorrencias')
   @ApiOperation({
     summary: 'Listar ocorrências criminais no mapa',
